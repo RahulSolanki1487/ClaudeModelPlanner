@@ -5,10 +5,11 @@ A Claude Code skill that cuts token cost on big tasks. An expensive planner mode
 ## How it works
 
 1. **Plan.** The planner writes a compact `PLAN.md` with tasks, a model tag per task, and checkable done criteria.
-2. **Approve.** You review the plan. This is the only mandatory checkpoint.
-3. **Execute.** Subagents on Sonnet (default) or Opus (hard tasks) do the work, in parallel where tasks are independent.
-4. **Review.** The planner reads only the plan, the short reports and the diff, then marks each task PASS or FAIL.
-5. **Fix.** Failed tasks go back to the same cheaper model, with at most 2 fix rounds. Anything still failing is escalated to you.
+2. **Approve.** You review the plan.
+3. **Design (UI work only).** A Sonnet subagent draws screen mockups as static HTML. No UI code is written until you have seen and approved them.
+4. **Execute.** Subagents on Sonnet (default) or Opus (hard tasks) do the work, in parallel where tasks are independent.
+5. **Review.** The planner reads only the plan, the short reports and the diff, then marks each task PASS or FAIL.
+6. **Fix.** Failed tasks go back to the same cheaper model, with at most 2 fix rounds. Anything still failing is escalated to you.
 
 It works for coding, research and writing, and data analysis. Trivial one-line changes skip the workflow.
 

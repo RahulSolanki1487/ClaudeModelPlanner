@@ -1,6 +1,6 @@
 ---
 name: plan-then-delegate
-description: Use for any project development or multi-step task (coding, research and writing, data analysis). The expensive planner model (Fable) writes a compact plan and reviews results. Cheaper models (Sonnet, Opus) do the actual work. Fixes go back to the cheaper model. Triggers on feature work, refactors, new projects, big research or analysis jobs, or when the user says "save tokens".
+description: Use for any project development or multi-step task (coding, research and writing, data analysis). The expensive planner model (Fable) writes a compact plan, gets screen design mockups approved before any UI is built, and reviews results. Cheaper models (Sonnet, Opus) do the actual work. Fixes go back to the cheaper model. Triggers on feature work, refactors, new projects, big research or analysis jobs, or when the user says "save tokens".
 ---
 
 # Plan, then delegate
@@ -32,24 +32,42 @@ Do only the exploration needed to plan (skim structure, key files, the user's go
 
 Rules: each task must be independent enough to hand to an executor with no other context. Tag `opus` only for tasks involving tricky logic, security, architecture-sensitive changes or ambiguous requirements. Everything else is `sonnet`.
 
-### 2. Approval checkpoint (user)
-Show the plan to the user (tasks, model tags, done criteria). Wait for approval or edits. This is the only mandatory checkpoint. After approval, run to the end without further questions.
+### 2. Plan approval (user)
+Show the plan to the user (tasks, model tags, done criteria). Wait for approval or edits. If the plan includes UI work, go to step 3, the only other mandatory checkpoint. Otherwise go to step 4. After the last approval, run to the end without further questions.
 
-### 3. Execute (cheaper models)
+### 3. Design mockups and approval (required for any UI work)
+If any task adds or changes a screen, page, dialog or visible component, no UI code is written until the user has seen mockups and approved them. Skip this step only when nothing visible changes (backend, scripts, research, data work) or the change is a text or colour tweak.
+
+1. Spawn a `sonnet` subagent to create the mockups. Prompt template:
+
+```
+Read PLAN.md. Create design mockups only, no application code.
+Write self-contained static HTML files to mockups/, one per screen, plus mockups/index.html showing all screens on one page.
+Use realistic sample data. Follow the project's existing styles if it has any. Show the empty, loading and error states where they matter, and both desktop and mobile widths for web and mobile apps.
+Reply in at most 10 lines: screens drawn, design choices made, open questions.
+```
+
+2. **Show the mockups to the user.** A file path in a report is not enough on its own. Publish `mockups/index.html` as a private artifact or preview if the environment can, otherwise open it in the browser, and always give the path. List the screens in one line each.
+3. Ask for approval and **stop. Wait for the reply.** Approval of the plan is not approval of the design, and silence is not approval.
+4. If the user asks for changes, send them to the mockup subagent, show the updated mockups and ask again. Repeat until approved. The 2-round fix limit does not apply here.
+5. Once approved, add a `# Designs` section to `PLAN.md` mapping each UI task to its mockup file.
+
+### 4. Execute (cheaper models)
 For each task, spawn a subagent with the Agent tool, setting `model` to the tagged model (`sonnet` or `opus`). Run independent tasks in parallel. Prompt template:
 
 ```
 Read PLAN.md. Do task <N> only. Touch only the listed files unless unavoidable.
+If PLAN.md lists a mockup for this task, match its layout, content and states.
 When finished, reply with at most 15 lines: files changed, what you did, how you verified it, anything uncertain.
 Do not paste file contents or long logs.
 ```
 
 The executor does its own testing (run tests, linters, build) before reporting.
 
-### 4. Review (planner)
-The reviewer reads only: PLAN.md, the executors' short reports, and the diff (`git diff`, or the changed output files). It does not re-read the whole codebase. Apply the review checklist and the per-task done criteria. Output a verdict per task: PASS or FAIL with specific, actionable feedback.
+### 5. Review (planner)
+The reviewer reads only: PLAN.md, the executors' short reports, and the diff (`git diff`, or the changed output files). It does not re-read the whole codebase. Apply the review checklist and the per-task done criteria. A UI task also fails if it differs from its approved mockup. Output a verdict per task: PASS or FAIL with specific, actionable feedback.
 
-### 5. Fix loop (cheaper model, max 2 rounds)
+### 6. Fix loop (cheaper model, max 2 rounds)
 For each FAIL, re-invoke the same model tier as the original task (Opus for hard tasks) with this template:
 
 ```
@@ -60,13 +78,14 @@ Fix only these issues. Reply in at most 10 lines.
 
 Then the planner re-reviews only the fixed parts. Stop after 2 fix rounds. If something still fails, escalate: tell the user exactly what is failing and why, rather than looping.
 
-### 6. Finish
-Report to the user in a few lines: what was done, what passed review, anything unresolved. Offer to delete `PLAN.md` or keep it.
+### 7. Finish
+Report to the user in a few lines: what was done, what passed review, anything unresolved. Offer to delete `PLAN.md` and `mockups/` or keep them.
 
 ## Token-saving rules
 
 - Planner context stays small: summaries and diffs only, never full file dumps.
 - Executors get a spec file, not the whole conversation.
+- Mockups are drawn by Sonnet, not the planner.
 - One review pass plus at most 2 fix rounds. Never loop until perfect.
 - Trivial tasks (a one-line change, a quick question): skip this workflow and just do it.
 
@@ -78,6 +97,6 @@ Report to the user in a few lines: what was done, what passed review, anything u
 
 ## Task-type tweaks
 
-- **Coding:** done criteria are tests passing, build succeeding, lint clean. Review the diff.
+- **Coding:** done criteria are tests passing, build succeeding, lint clean. Review the diff. With a UI, mockup approval comes before the first line of UI code.
 - **Research and writing:** executors gather sources and draft sections. Review checks claims against sources and the requested structure.
 - **Data analysis:** executors run the code and save outputs to files. Review checks the method, the numbers against the raw data, and conclusions against results.
