@@ -11,6 +11,8 @@ A Claude Code skill that cuts token cost on big tasks. An expensive planner mode
 5. **Review.** The planner reads only the plan, the short reports and the diff, then marks each task PASS or FAIL.
 6. **Fix.** Failed tasks go back to the same cheaper model, with at most 2 fix rounds. Anything still failing is escalated to you.
 
+`PLAN.md` also records progress and what was tried and failed. After a break, or when a session gets stuck, run `/clear` and say "Read PLAN.md and continue."
+
 It works for coding, research and writing, and data analysis. Trivial one-line changes skip the workflow.
 
 ## Installation
