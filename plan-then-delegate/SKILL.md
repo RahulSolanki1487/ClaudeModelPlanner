@@ -28,6 +28,10 @@ Do only the exploration needed to plan (skim structure, key files, the user's go
 2. ...
 # Review checklist
 <3-7 concrete checks the reviewer will apply>
+# Progress
+<approvals given, tasks done, files changed, next step>
+# Tried and failed
+<approach and why it did not work>
 ```
 
 Rules: each task must be independent enough to hand to an executor with no other context. Tag `opus` only for tasks involving tricky logic, security, architecture-sensitive changes or ambiguous requirements. Everything else is `sonnet`.
@@ -56,7 +60,7 @@ Reply in at most 10 lines: screens drawn, design choices made, open questions.
 For each task, spawn a subagent with the Agent tool, setting `model` to the tagged model (`sonnet` or `opus`). Run independent tasks in parallel. Prompt template:
 
 ```
-Read PLAN.md. Do task <N> only. Touch only the listed files unless unavoidable.
+Read PLAN.md, including Tried and failed. Do task <N> only. Touch only the listed files unless unavoidable.
 If PLAN.md lists a mockup for this task, match its layout, content and states.
 When finished, reply with at most 15 lines: files changed, what you did, how you verified it, anything uncertain.
 Do not paste file contents or long logs.
@@ -71,7 +75,7 @@ The reviewer reads only: PLAN.md, the executors' short reports, and the diff (`g
 For each FAIL, re-invoke the same model tier as the original task (Opus for hard tasks) with this template:
 
 ```
-Read PLAN.md. Task <N> failed review. Feedback:
+Read PLAN.md, including Tried and failed. Task <N> failed review. Feedback:
 <specific issues>
 Fix only these issues. Reply in at most 10 lines.
 ```
@@ -80,6 +84,14 @@ Then the planner re-reviews only the fixed parts. Stop after 2 fix rounds. If so
 
 ### 7. Finish
 Report to the user in a few lines: what was done, what passed review, anything unresolved. Offer to delete `PLAN.md` and `mockups/` or keep them.
+
+## Handoff and resume
+`PLAN.md` is also the handoff file, so a fresh session can continue without the old chat.
+
+- The planner updates `# Progress` after each approval, task report and review: what is done, what has changed, what comes next.
+- It adds to `# Tried and failed` whenever an approach is rejected or a review fails: what was tried and why it did not work. Mark anything unverified as a guess.
+- When the user takes a break, or the same problem survives 2 fix rounds, bring both sections up to date and suggest `/clear`, then "Read PLAN.md and continue."
+- **Resuming:** if `PLAN.md` already exists for this goal, read it first and continue from `# Progress`. Do not plan again, repeat a failed approach, or ask again for an approval recorded there. If it is for a different goal, ask before replacing it.
 
 ## Token-saving rules
 
